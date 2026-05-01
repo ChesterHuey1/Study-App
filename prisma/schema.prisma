@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  courses   Course[]
+  createdAt DateTime @default(now())
+}
+
+model Course {
+  id                  String         @id @default(cuid())
+  userId              String
+  user                User           @relation(fields: [userId], references: [id])
+  name                String
+  instructor          String?
+  term                String?
+  syllabusRaw         String?
+  topics              String         @default("[]")
+  events              Event[]
+  sessions            StudySession[]
+  flashcards          Flashcard[]
+  mastery             TopicMastery[]
+  lastSessionSubSkill String?
+  createdAt           DateTime       @default(now())
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  type      String
+  date      DateTime
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model StudySession {
+  id        String    @id @default(cuid())
+  courseId  String
+  course    Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topic     String
+  subSkill  String?
+  messages  String    @default("[]")
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+}
+
+model Flashcard {
+  id         String   @id @default(cuid())
+  courseId   String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  front      String
+  back       String
+  subSkill   String?
+  easeFactor Float    @default(2.5)
+  interval   Int      @default(1)
+  dueDate    DateTime @default(now())
+  reps       Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model TopicMastery {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topic       String
+  subSkill    String
+  score       Int      @default(0)
+  lastUpdated DateTime @default(now())
+
+  @@unique([courseId, topic, subSkill])
+}
